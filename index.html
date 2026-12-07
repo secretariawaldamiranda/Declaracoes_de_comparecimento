@@ -118,7 +118,7 @@
             <div class="space-y-4">
                 <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">2. Selecionar Aluno</h3>
                 <div class="relative">
-                    <input type="text" id="searchBox" placeholder="Carregando CUBO.CSV..." class="w-full border-2 border-slate-100 rounded-2xl p-4 text-base focus:border-blue-500 outline-none transition-all shadow-sm disabled:bg-slate-50 disabled:cursor-not-allowed" disabled>
+                    <input type="text" id="searchBox" placeholder="Digite o nome do aluno" class="w-full border-2 border-slate-100 rounded-2xl p-4 text-base focus:border-blue-500 outline-none transition-all shadow-sm disabled:bg-slate-50 disabled:cursor-not-allowed">
                     <div id="results" class="absolute z-50 left-0 right-0 mt-2 bg-white border border-slate-200 rounded-2xl shadow-2xl max-h-96 overflow-y-auto hidden"></div>
                 </div>
                 <p class="text-[11px] text-slate-400 italic">
@@ -286,7 +286,7 @@
                 .then(text => parseCSV(text))
                 .catch(err => {
                     console.error(err);
-                    $('searchBox').placeholder = "CUBO.CSV não encontrado no GitHub.";
+                    $('searchBox').placeholder = "Digite o nome do aluno";
                 });
         }
 
@@ -294,7 +294,7 @@
             const lines = text.split('\n').filter(line => line.trim() !== "");
 
             if (lines.length < 1) {
-                $('searchBox').placeholder = "CSV vazio ou inválido.";
+                $('searchBox').placeholder = "Digite o nome do aluno";
                 return;
             }
 
@@ -322,7 +322,7 @@
                 $('searchBox').disabled = false;
                 $('searchBox').placeholder = `Pesquisar em ${db.length} nomes...`;
             } else {
-                $('searchBox').placeholder = "CSV está vazio ou inválido.";
+                $('searchBox').placeholder = "Digite o nome do aluno";
             }
         }
 
@@ -436,6 +436,21 @@
             return 999;
         }
 
+        function selectStudent(item) {
+            selected = item;
+
+            $('searchBox').value = item.a;
+            $('results').classList.add('hidden');
+            $('canvas').classList.remove('hidden');
+            $('empty-state').classList.add('hidden');
+            $('selectorArea').classList.remove('hidden');
+
+            $('manualName').value = "";
+
+            showResponsibleOptions(item);
+            render();
+        }
+
         $('searchBox').oninput = function() {
             const val = normalizeText(this.value);
             const res = $('results');
@@ -468,14 +483,12 @@
 
             res.classList.remove('hidden');
 
-            if (shown.length === 0) {
-                res.innerHTML = `
-                    <div class="p-4 text-sm text-slate-500 italic">
-                        Nenhum aluno encontrado.
-                    </div>
-                `;
-                return;
-            }
+            const manual = document.createElement('button');
+            manual.type = 'button';
+            manual.className = 'w-full p-4 text-left text-sm font-bold text-blue-700 hover:bg-blue-50';
+            const name = this.value.trim();
+            manual.textContent = 'Usar “' + name + '” e preencher o responsável';
+            manual.onclick = () => selectStudent({ a: name, m: '', p: '', r: '' });
 
             shown.forEach(result => {
                 const item = result.item;
@@ -498,22 +511,13 @@
                 `;
 
                 d.onclick = () => {
-                    selected = item;
-
-                    $('searchBox').value = item.a;
-                    res.classList.add('hidden');
-                    $('canvas').classList.remove('hidden');
-                    $('empty-state').classList.add('hidden');
-                    $('selectorArea').classList.remove('hidden');
-
-                    $('manualName').value = "";
-
-                    showResponsibleOptions(item);
-                    render();
+                    selectStudent(item);
                 };
 
                 res.appendChild(d);
             });
+
+            res.appendChild(manual);
 
             if (matches.length > limit) {
                 const aviso = document.createElement('div');
